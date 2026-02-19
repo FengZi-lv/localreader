@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:local_reader/core/constants.dart';
 
 class SettingPage extends StatefulWidget {
   const SettingPage({super.key});
@@ -194,10 +195,10 @@ class _SettingPageState extends State<SettingPage> {
               const SizedBox(height: 16.0),
               Row(
                 children: [
-                  const Text('LocalReader  ',
-                      style: TextStyle(
+                  Text('${AppConstants.appName}  ',
+                      style: const TextStyle(
                           fontSize: 18.0, fontWeight: FontWeight.bold)),
-                  const Text('v0.1.0'),
+                  Text(AppConstants.appVersion),
                   const SizedBox(width: 16),
                   TextButton(onPressed: () {}, child: const Text('Github')),
                   TextButton(onPressed: () {}, child: const Text('Gitee')),

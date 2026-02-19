@@ -7,23 +7,18 @@ import 'package:local_reader/task_page.dart';
 import 'package:local_reader/setting_page.dart';
 import 'package:local_reader/grab_tasks.dart';
 import 'package:local_reader/add_task_page.dart';
+import 'package:local_reader/core/constants.dart';
 import 'dart:io';
-
-const Map<String, String> desktopWebDriverInfo = {
-  'desktopBrowserName': 'msedge',
-  'desktopBrowserPath':
-      r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe"
-};
 
 void main() async {
   // 窗口初始化
   WidgetsFlutterBinding.ensureInitialized();
 
   await windowManager.ensureInitialized();
-  WindowOptions windowOptions = const WindowOptions(
-    title: "LocalReader",
-    size: Size(900, 600),
-    minimumSize: Size(800, 600),
+  const windowOptions = WindowOptions(
+    title: AppConstants.appName,
+    size: Size(AppConstants.defaultWindowWidth, AppConstants.defaultWindowHeight),
+    minimumSize: Size(AppConstants.minimumWindowWidth, AppConstants.minimumWindowHeight),
     fullScreen: false,
     titleBarStyle: TitleBarStyle.hidden,
   );
@@ -35,17 +30,15 @@ void main() async {
 
   runApp(MultiProvider(
     providers: [
-      Provider<GrabTasksHelper>(
+      ChangeNotifierProvider<GrabTasksHelper>(
           create: (_) => GrabTasksHelper(
-                desktopBrowserName: desktopWebDriverInfo['desktopBrowserName'],
-                desktopBrowserPath: desktopWebDriverInfo['desktopBrowserPath'],
+                desktopBrowserName: BrowserConfig.defaultEdge.browserName,
+                desktopBrowserPath: BrowserConfig.defaultEdge.browserPath,
               )),
     ],
     child: const MyApp(),
   ));
 }
-
-bool isDesktop = Platform.isWindows || Platform.isMacOS || Platform.isLinux;
 
 class MyApp extends StatelessWidget {
   const MyApp({super.key});
@@ -64,11 +57,12 @@ class MyApp extends StatelessWidget {
 
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
+  
+  static bool get isDesktop => Platform.isWindows || Platform.isMacOS || Platform.isLinux;
+  
   @override
   State<HomePage> createState() => _HomePageState();
 }
-
-int taskCount = 0;
 
 class _HomePageState extends State<HomePage> {
   int _selectedIndex = 0;
@@ -76,11 +70,13 @@ class _HomePageState extends State<HomePage> {
   @override
   void initState() {
     super.initState();
-    print('init');
   }
 
   @override
   Widget build(BuildContext context) {
+    final grabTasksHelper = Provider.of<GrabTasksHelper>(context);
+    final taskCount = grabTasksHelper.tasks.length;
+    
     return Scaffold(
       body: Row(
         children: <Widget>[
@@ -129,7 +125,7 @@ class _HomePageState extends State<HomePage> {
                   forceMaterialTransparency: true,
                   title: Text(pages[_selectedIndex]['title']),
                   actions: [
-                    if (isDesktop)
+                    if (HomePage.isDesktop)
                       Align(
                         alignment: Alignment.topRight,
                         child: Row(
