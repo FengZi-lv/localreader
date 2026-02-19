@@ -2,14 +2,9 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:local_reader/grab_helper.dart';
 import 'package:local_reader/grab_tasks.dart';
+import 'package:local_reader/core/constants.dart';
 import 'package:modal_bottom_sheet/modal_bottom_sheet.dart';
 import 'package:provider/provider.dart';
-
-const Map<String, String> desktopWebDriverInfo = {
-  'desktopBrowserName': 'msedge',
-  'desktopBrowserPath':
-      r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe"
-};
 
 class AddBookButton extends StatelessWidget {
   const AddBookButton({super.key});
@@ -24,9 +19,12 @@ class AddBookButton extends StatelessWidget {
           context: context,
           builder: (context) {
             return Scaffold(
-              body: WillPopScope(
-                onWillPop: () async {
-                  bool shouldClose = true;
+              body: PopScope(
+                canPop: false,
+                onPopInvoked: (didPop) async {
+                  if (didPop) return;
+                  
+                  bool shouldClose = false;
                   await showDialog(
                       context: context,
                       builder: (context) => AlertDialog(
@@ -48,7 +46,9 @@ class AddBookButton extends StatelessWidget {
                               ),
                             ],
                           ));
-                  return shouldClose;
+                  if (shouldClose && context.mounted) {
+                    Navigator.of(context).pop();
+                  }
                 },
                 child: Padding(
                   padding: const EdgeInsets.only(top: 8, left: 16, right: 16),
@@ -99,7 +99,7 @@ class AddBookPage extends StatefulWidget {
 class _AddBookPageState extends State<AddBookPage> {
   final TextEditingController _textEditingController = TextEditingController();
 
-  Map bookInfo = {};
+  Map<String, dynamic> bookInfo = {};
   bool isWorking = false;
 
   String selectedCover = '';
@@ -151,12 +151,27 @@ class _AddBookPageState extends State<AddBookPage> {
                         return;
                       }
                       setState(() => isWorking = true);
-                      bookInfo =
-                          await grabBookInfo(_textEditingController.text);
-                      selectedCover = bookInfo['bookCover']?.last;
-                      setState(() {});
-
-                      print(bookInfo);
+                      try {
+                        bookInfo = await grabBookInfo(_textEditingController.text);
+                        if (bookInfo['bookCover'] is List && (bookInfo['bookCover'] as List).isNotEmpty) {
+                          selectedCover = (bookInfo['bookCover'] as List).last.toString();
+                        } else if (bookInfo['bookCover'] is String) {
+                          selectedCover = bookInfo['bookCover'] as String;
+                        }
+                        setState(() {
+                          isWorking = false;
+                        });
+                      } catch (e) {
+                        if (mounted) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                  content: Text('获取图书信息失败: $e'),
+                                  behavior: SnackBarBehavior.floating));
+                        }
+                        setState(() {
+                          isWorking = false;
+                        });
+                      }
                     },
               label: const Text('获取')),
         ),
@@ -234,7 +249,6 @@ class _AddBookPageState extends State<AddBookPage> {
                     behavior: SnackBarBehavior.floating,
                   ),
                 );
-                print('done');
                 Navigator.of(context).pop();
               },
               child: const Text('添加'),
@@ -259,11 +273,10 @@ class _AddBookPageState extends State<AddBookPage> {
 }
 
 class BookCoverDialog extends StatefulWidget {
-  final List bookCovers;
+  final List<dynamic> bookCovers;
   final Function(String) onSelected;
   const BookCoverDialog(
-      {super.key, required this.bookCovers, required this.onSelected})
-      : super();
+      {super.key, required this.bookCovers, required this.onSelected});
 
   @override
   _BookCoverDialogState createState() => _BookCoverDialogState();
@@ -273,8 +286,10 @@ class _BookCoverDialogState extends State<BookCoverDialog> {
   String? selectedCover;
   @override
   void initState() {
-    selectedCover = widget.bookCovers.last;
     super.initState();
+    if (widget.bookCovers.isNotEmpty) {
+      selectedCover = widget.bookCovers.last.toString();
+    }
   }
 
   @override
@@ -301,7 +316,7 @@ class _BookCoverDialogState extends State<BookCoverDialog> {
                   alignment: Alignment.topLeft,
                   children: <Widget>[
                     Image.network(
-                      widget.bookCovers[index],
+                      widget.bookCovers[index].toString(),
                       fit: BoxFit.cover,
                       width: 100,
                       height: 160,
@@ -316,7 +331,7 @@ class _BookCoverDialogState extends State<BookCoverDialog> {
                       child: ClipRRect(
                         borderRadius: BorderRadius.circular(10),
                         child: Radio<String>(
-                          value: widget.bookCovers[index],
+                          value: widget.bookCovers[index].toString(),
                           groupValue: selectedCover,
                           onChanged: (String? value) {
                             setState(() {
@@ -406,17 +421,16 @@ class SlideTransitionX extends AnimatedWidget {
   }
 }
 
-Future<Map> grabBookInfo(String url) async {
+Future<Map<String, dynamic>> grabBookInfo(String url) async {
   final grabHelper = GrabHelper(
-    desktopBrowserName: 'msedge',
-    desktopBrowserPath:
-        r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe",
+    desktopBrowserName: BrowserConfig.defaultEdge.browserName,
+    desktopBrowserPath: BrowserConfig.defaultEdge.browserPath,
   );
   await grabHelper.initScript();
   return await compute((String url) async {
     await grabHelper.init();
     final bookInfo = await grabHelper.grabBookInfo(url);
-    grabHelper.dispose();
+    await grabHelper.dispose();
     return bookInfo;
   }, url);
 }
