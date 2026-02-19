@@ -24,8 +24,7 @@ class AddBookButton extends StatelessWidget {
                 onPopInvoked: (didPop) async {
                   if (didPop) return;
                   
-                  bool shouldClose = false;
-                  await showDialog(
+                  bool? shouldClose = await showDialog<bool>(
                       context: context,
                       builder: (context) => AlertDialog(
                             title: const Text('是否取消添加图书？'),
@@ -33,20 +32,18 @@ class AddBookButton extends StatelessWidget {
                               FilledButton.tonal(
                                 child: const Text('是'),
                                 onPressed: () {
-                                  shouldClose = true;
-                                  Navigator.of(context).pop();
+                                  Navigator.of(context).pop(true);
                                 },
                               ),
                               FilledButton(
                                 child: const Text('否'),
                                 onPressed: () {
-                                  shouldClose = false;
-                                  Navigator.of(context).pop();
+                                  Navigator.of(context).pop(false);
                                 },
                               ),
                             ],
                           ));
-                  if (shouldClose && context.mounted) {
+                  if (shouldClose == true && context.mounted) {
                     Navigator.of(context).pop();
                   }
                 },
@@ -275,8 +272,12 @@ class _AddBookPageState extends State<AddBookPage> {
 class BookCoverDialog extends StatefulWidget {
   final List<dynamic> bookCovers;
   final Function(String) onSelected;
-  const BookCoverDialog(
-      {super.key, required this.bookCovers, required this.onSelected});
+  
+  const BookCoverDialog({
+    super.key,
+    required this.bookCovers,
+    required this.onSelected,
+  });
 
   @override
   _BookCoverDialogState createState() => _BookCoverDialogState();

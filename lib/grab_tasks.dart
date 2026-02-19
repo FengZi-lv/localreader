@@ -1,4 +1,4 @@
-import 'package:flutter/foundation.dart' show ChangeNotifier, compute;
+import 'package:flutter/foundation.dart' show ChangeNotifier, compute, debugPrint;
 import 'package:local_reader/file_util.dart';
 import 'package:local_reader/grab_helper.dart';
 import 'package:local_reader/core/constants.dart';
@@ -19,7 +19,7 @@ class GrabTasksHelper extends ChangeNotifier {
       tasks = await FileUtil.readJsonFile(AppConstants.tasksFileName);
       notifyListeners();
     } catch (e) {
-      print('Error loading tasks: $e');
+      debugPrint('Error loading tasks: $e');
       tasks = {};
     }
   }
@@ -28,7 +28,10 @@ class GrabTasksHelper extends ChangeNotifier {
   /// @param args [bookInfo, grabHelper]
   Future<void> addCatalogueTask(List<dynamic> args) async {
     if (args.length != 2) {
-      throw ArgumentError('addCatalogueTask requires exactly 2 arguments');
+      throw ArgumentError(
+        'addCatalogueTask requires exactly 2 arguments: '
+        'bookInfo (Map<String, dynamic>) and grabHelper (GrabHelper)'
+      );
     }
     
     final bookInfo = args[0] as Map<String, dynamic>;
@@ -40,7 +43,7 @@ class GrabTasksHelper extends ChangeNotifier {
     try {
       await FileUtil.createDir(bookName);
     } catch (e) {
-      print('Error creating directory: $e');
+      debugPrint('Error creating directory: $e');
       return;
     }
 
@@ -69,7 +72,7 @@ class GrabTasksHelper extends ChangeNotifier {
               }));
       notifyListeners();
     } catch (e) {
-      print('Error in addCatalogueTask: $e');
+      debugPrint('Error in addCatalogueTask: $e');
       tasks[taskId]?['status'] = 'stopped';
       notifyListeners();
     }
@@ -85,11 +88,12 @@ class GrabTasksHelper extends ChangeNotifier {
       await grabHelper.initScript();
       await compute(addCatalogueTask, [bookInfo, grabHelper]);
     } catch (e) {
-      print('Error in addCatalogueTaskAsync: $e');
+      debugPrint('Error in addCatalogueTaskAsync: $e');
     }
   }
 
   Future<void> addChapterTask(String taskId) async {
-    // TODO: Implement chapter download task
+    // TODO: Implement chapter download functionality
+    // This should iterate through catalogue items and download each chapter
   }
 }

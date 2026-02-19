@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:webview_flutter/webview_flutter.dart';
 import 'package:flutter/material.dart';
 import 'package:webdriver/sync_io.dart';
@@ -143,7 +144,7 @@ class GrabHelper {
           result = await grabArticle(url.toString());
           if (result.isNotEmpty) break;
         } catch (e) {
-          print('Error grabbing article: $e');
+          debugPrint('Error grabbing article: $e');
           continue;
         }
       }
@@ -173,7 +174,7 @@ class GrabHelper {
       try {
         desktopDriver.quit();
       } catch (e) {
-        print('Error disposing WebDriver: $e');
+        debugPrint('Error disposing WebDriver: $e');
       }
     }
   }
